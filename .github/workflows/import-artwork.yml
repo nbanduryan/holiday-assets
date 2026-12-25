@@ -1,0 +1,27 @@
+name: Import holiday artwork
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-artwork.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import the two public JPEG files
+        run: |
+          curl -fsSL --max-time 45 --proto '=https' 'https://metric-holiday-email-images-2026.metricblueberry65.chatgpt.site/holiday-header.jpg' -o holiday-header.jpg
+          curl -fsSL --max-time 45 --proto '=https' 'https://metric-holiday-email-images-2026.metricblueberry65.chatgpt.site/holiday-village.jpg' -o holiday-village.jpg
+          test "$(wc -c < holiday-header.jpg)" -eq 72996
+          test "$(wc -c < holiday-village.jpg)" -eq 231285
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add holiday-header.jpg holiday-village.jpg
+          if ! git diff --cached --quiet; then
+            git commit -m "Add the two holiday email images"
+            git push origin HEAD:main
+          fi
